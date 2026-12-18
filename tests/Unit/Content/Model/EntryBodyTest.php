@@ -15,7 +15,8 @@ final class EntryBodyTest extends TestCase
     public function testBodyIsLoadedOncePerEntryInstance(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'yiipress_entry_body_');
-        file_put_contents($file, "First body.");
+        $header = "---\ntitle: Test\n---\n";
+        file_put_contents($file, $header . 'First body.' . 'Extra');
 
         try {
             $entry = new Entry(
@@ -36,7 +37,7 @@ final class EntryBodyTest extends TestCase
                 language: '',
                 redirectTo: '',
                 extra: [],
-                bodyOffset: 0,
+                bodyOffset: strlen($header),
                 bodyLength: strlen('First body.'),
             );
 

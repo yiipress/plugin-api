@@ -146,6 +146,36 @@ final class EntrySummaryTest extends TestCase
         assertSame('Manual summary.', $entry->summary());
     }
 
+    public function testSummaryCountsCharactersAtTheLengthLimit(): void
+    {
+        $body = str_repeat('界', 300);
+        file_put_contents($this->tempFile, $body);
+        assertSame($body, $this->createEntry('', strlen($body))->summary());
+    }
+
+    public function testSentenceAtTheStartOfTheLastQuarterEndsTheSummary(): void
+    {
+        $sentence = str_repeat('界', 225) . '!';
+        $body = $sentence . ' ' . str_repeat('a', 100);
+        file_put_contents($this->tempFile, $body);
+        assertSame($sentence, $this->createEntry('', strlen($body))->summary());
+    }
+
+    public function testSummaryUsesALateWordBoundaryAfterAnEarlySentence(): void
+    {
+        $intro = 'Start. ' . str_repeat('界', 200);
+        $body = $intro . ' ' . str_repeat('b', 120);
+        file_put_contents($this->tempFile, $body);
+        assertSame($intro . '…', $this->createEntry('', strlen($body))->summary());
+    }
+
+    public function testSpaceAtHalfTheLimitDoesNotDiscardTheRestOfTheSummary(): void
+    {
+        $body = str_repeat('a', 150) . ' ' . str_repeat('b', 200);
+        file_put_contents($this->tempFile, $body);
+        assertSame(substr($body, 0, 300) . '…', $this->createEntry('', strlen($body))->summary());
+    }
+
     public function testTruncationPrefersSentenceBoundary(): void
     {
         // Sentence boundary must fall at or after 75% of limit (225 of 300)

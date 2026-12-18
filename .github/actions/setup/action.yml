@@ -1,0 +1,17 @@
+name: Set up YiiPress Plugin API
+description: Install PHP and the library's development dependencies.
+inputs:
+  coverage:
+    description: PHP coverage driver
+    default: none
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      with:
+        php-version: '8.5'
+        extensions: mbstring
+        coverage: ${{ inputs.coverage }}
+        tools: composer:v2
+    - run: composer install --no-interaction --no-progress --prefer-dist
+      shell: bash

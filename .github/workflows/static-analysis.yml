@@ -1,0 +1,42 @@
+name: Static Analysis
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - '**/*.php'
+      - 'composer.json'
+      - 'phpunit.xml'
+      - 'phpstan.neon'
+      - '.github/actions/**'
+      - '.github/workflows/static-analysis.yml'
+  pull_request:
+    branches: [master]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpstan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: composer phpstan
+
+  composer-dependency-analyser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: composer check-dependencies

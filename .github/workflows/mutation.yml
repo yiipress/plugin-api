@@ -1,0 +1,35 @@
+name: Mutation Tests
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - '**/*.php'
+      - 'composer.json'
+      - 'phpunit.xml'
+      - 'infection.json.dist'
+      - '.github/actions/**'
+      - '.github/workflows/mutation.yml'
+  pull_request:
+    branches: [master]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  infection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          coverage: xdebug
+      - run: composer mutation

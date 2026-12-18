@@ -1,0 +1,53 @@
+name: Coverage
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - '**/*.php'
+      - 'composer.json'
+      - 'phpunit.xml'
+      - 'codecov.yml'
+      - '.github/actions/**'
+      - '.github/workflows/coverage.yml'
+  pull_request:
+    branches: [master]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          coverage: xdebug
+      - name: Generate coverage
+        env:
+          XDEBUG_MODE: coverage
+        run: composer test -- --coverage-text --coverage-clover runtime/coverage/clover.xml
+      - name: Check for Codecov credentials
+        if: github.event_name == 'push'
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          if [ -n "$CODECOV_TOKEN" ]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          fi
+        id: codecov
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+        if: steps.codecov.outputs.upload == 'true'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: runtime/coverage/clover.xml
+          fail_ci_if_error: true
